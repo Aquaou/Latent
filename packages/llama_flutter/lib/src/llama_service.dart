@@ -197,13 +197,15 @@ void _inferenceIsolateEntry(_InferenceRequest request) {
 
     final promptPtr = request.prompt.toNativeUtf8();
     try {
-      // NativeCallable allows the C callback to post to a Dart port.
+      // NativeCallable.isolateLocal: called synchronously from native code on
+      // this isolate's thread, so it can return a non-void value back to C.
+      // (NativeCallable.listener is async and only supports void returns.)
       final callable = NativeCallable<
-          Int32 Function(Pointer<Char>, Pointer<Void>)>.listener(
+          Int32 Function(Pointer<Char>, Pointer<Void>)>.isolateLocal(
         (Pointer<Char> tokenPtr, Pointer<Void> _) {
           final token = tokenPtr.cast<Utf8>().toDartString();
           request.sendPort.send(_TokenMessage(token));
-          return 0; // continue generation
+          return 0; // 0 = continue generation; non-zero = stop
         },
       );
 

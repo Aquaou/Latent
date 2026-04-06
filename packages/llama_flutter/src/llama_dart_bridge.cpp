@@ -1,39 +1,28 @@
 /**
  * llama_dart_bridge.cpp
  *
- * Thin C wrapper over llama.cpp's C++ API.
- * Exposes the interface defined in llama_dart_bridge.h.
+ * Thin C wrapper over llama.cpp for Dart FFI.
+ * Compatible with the llama.cpp version pinned in this submodule
+ * (legacy sampling API: llama_sample_top_k / llama_sample_token).
  *
- * This file is intentionally minimal — all model logic stays in llama.cpp.
- * Memory management rules:
- *   - llama_dart_init  → allocates LlamaHandle on the heap, caller owns it.
- *   - llama_dart_free  → frees the handle; caller must not use it afterwards.
- *   - Do NOT call llama.cpp functions with the handle after llama_dart_free.
- *
- * IMPORTANT: This file is compiled for each target platform with the
- * platform-specific CMakeLists.txt. Hardware acceleration flags are
- * set in the CMakeLists, not here:
- *   Android: GGML_VULKAN=ON  (Vulkan compute)
- *   iOS:     GGML_METAL=ON   (Metal)
- *   macOS:   GGML_METAL=ON
- *   Windows: GGML_CUDA=ON (optional), else CPU
- *   Linux:   GGML_CUDA=ON (optional), else CPU
+ * Memory rules:
+ *   llama_dart_init  → allocates LlamaHandle; caller owns it.
+ *   llama_dart_free  → frees the handle; do not use afterwards.
  */
 
 #include "llama_dart_bridge.h"
-#include "llama.cpp/include/llama.h"   // llama.cpp public header
+#include "llama.h"
 
-#include <string>
 #include <cstring>
 #include <cstdio>
+#include <string>
+#include <vector>
 
-// Thread-local error storage avoids static mutation in multi-isolate scenarios.
 static thread_local std::string g_last_error;
 
 struct LlamaHandle {
-    llama_model*   model   = nullptr;
-    llama_context* ctx     = nullptr;
-    llama_sampler* sampler = nullptr;
+    llama_model*   model = nullptr;
+    llama_context* ctx   = nullptr;
 };
 
 static void set_error(const std::string& msg) {
@@ -48,31 +37,27 @@ LlamaHandle* llama_dart_init(const char* model_path, LlamaInitParams params) {
     llama_model_params model_params = llama_model_default_params();
     model_params.n_gpu_layers = params.n_gpu_layers;
 
-    llama_model* model = llama_model_load_from_file(model_path, model_params);
+    // API in this version: llama_load_model_from_file
+    llama_model* model = llama_load_model_from_file(model_path, model_params);
     if (!model) {
         set_error(std::string("Failed to load model: ") + model_path);
         return nullptr;
     }
 
     llama_context_params ctx_params = llama_context_default_params();
-    ctx_params.n_ctx     = params.n_ctx > 0 ? params.n_ctx : 4096;
-    ctx_params.n_threads = params.n_threads > 0 ? params.n_threads : 4;
-    ctx_params.seed      = params.seed >= 0 ? params.seed : LLAMA_DEFAULT_SEED;
+    ctx_params.n_ctx     = params.n_ctx > 0 ? static_cast<uint32_t>(params.n_ctx) : 4096u;
+    ctx_params.n_threads = params.n_threads > 0 ? static_cast<uint32_t>(params.n_threads) : 4u;
+    ctx_params.seed      = params.seed >= 0 ? static_cast<uint32_t>(params.seed)
+                                             : LLAMA_DEFAULT_SEED;
 
     llama_context* ctx = llama_new_context_with_model(model, ctx_params);
     if (!ctx) {
         set_error("Failed to create llama context");
-        llama_model_free(model);
+        llama_free_model(model);
         return nullptr;
     }
 
-    // Default sampler chain: top-k(40) + top-p(0.9) + temperature(0.8)
-    llama_sampler* sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler_chain_add(sampler, llama_sampler_init_top_k(40));
-    llama_sampler_chain_add(sampler, llama_sampler_init_top_p(0.9f, 1));
-    llama_sampler_chain_add(sampler, llama_sampler_init_temp(0.8f));
-
-    LlamaHandle* handle = new LlamaHandle{model, ctx, sampler};
+    LlamaHandle* handle = new LlamaHandle{model, ctx};
     g_last_error.clear();
     return handle;
 }
@@ -89,61 +74,93 @@ int llama_dart_generate(
         return -1;
     }
 
-    // Tokenize the prompt.
+    llama_context* ctx   = handle->ctx;
+    llama_model*   model = handle->model;
+
+    // ── Tokenise prompt ──────────────────────────────────────────────────────
+    // First call: get required buffer size (returns negative count).
     const int n_prompt_tokens = -llama_tokenize(
-        llama_model_get(handle->ctx), prompt, strlen(prompt),
-        nullptr, 0, true, true);
+        model, prompt, static_cast<int32_t>(strlen(prompt)),
+        nullptr, 0, /*add_bos=*/true, /*special=*/true);
 
-    std::vector<llama_token> tokens(n_prompt_tokens);
+    if (n_prompt_tokens <= 0) {
+        set_error("llama_tokenize returned 0 or error");
+        return -1;
+    }
+
+    std::vector<llama_token> tokens(static_cast<size_t>(n_prompt_tokens));
     llama_tokenize(
-        llama_model_get(handle->ctx), prompt, strlen(prompt),
-        tokens.data(), tokens.size(), true, true);
+        model, prompt, static_cast<int32_t>(strlen(prompt)),
+        tokens.data(), n_prompt_tokens, true, true);
 
-    // Evaluate the prompt batch.
-    llama_batch batch = llama_batch_get_one(tokens.data(), tokens.size());
-    if (llama_decode(handle->ctx, batch) != 0) {
+    // ── Evaluate prompt batch ────────────────────────────────────────────────
+    llama_batch batch = llama_batch_get_one(tokens.data(),
+                                            static_cast<int32_t>(tokens.size()),
+                                            /*pos0=*/0, /*seq_id=*/0);
+    if (llama_decode(ctx, batch) != 0) {
         set_error("llama_decode failed during prompt evaluation");
         return -1;
     }
 
-    // Generate tokens.
+    // ── Generate tokens ──────────────────────────────────────────────────────
+    const int32_t n_vocab = llama_n_vocab(model);
     char piece_buf[256];
-    for (int i = 0; i < max_tokens; i++) {
-        llama_token token_id = llama_sampler_sample(handle->sampler, handle->ctx, -1);
-        llama_sampler_accept(handle->sampler, token_id);
 
-        if (llama_token_is_eog(llama_model_get(handle->ctx), token_id)) {
+    for (int i = 0; i < max_tokens; ++i) {
+        // Build candidates array from logits.
+        float* logits = llama_get_logits(ctx);
+        std::vector<llama_token_data> candidates_data;
+        candidates_data.reserve(static_cast<size_t>(n_vocab));
+        for (llama_token token_id = 0; token_id < n_vocab; ++token_id) {
+            candidates_data.push_back({token_id, logits[token_id], 0.0f});
+        }
+        llama_token_data_array candidates{
+            candidates_data.data(),
+            candidates_data.size(),
+            /*sorted=*/false
+        };
+
+        // Apply top-k (40), top-p (0.9), temperature (0.8).
+        llama_sample_top_k(ctx, &candidates, 40, 1);
+        llama_sample_top_p(ctx, &candidates, 0.9f, 1);
+        llama_sample_temp(ctx, &candidates, 0.8f);
+        llama_token token_id = llama_sample_token(ctx, &candidates);
+
+        // Stop on end-of-generation token.
+        if (llama_token_is_eog(model, token_id)) {
             break;
         }
 
+        // Convert token to UTF-8 text piece.
         int n = llama_token_to_piece(
-            llama_model_get(handle->ctx), token_id,
-            piece_buf, sizeof(piece_buf) - 1, 0, true);
-        if (n < 0) break;
+            model, token_id,
+            piece_buf, static_cast<int32_t>(sizeof(piece_buf) - 1),
+            /*lstrip=*/0, /*special=*/true);
+        if (n <= 0) break;
         piece_buf[n] = '\0';
 
         if (callback && callback(piece_buf, user_data) != 0) {
-            break; // Dart side requested early stop.
+            break; // Dart requested early stop.
         }
 
-        // Advance the context by one token.
-        batch = llama_batch_get_one(&token_id, 1);
-        if (llama_decode(handle->ctx, batch) != 0) {
+        // Advance context by one token.
+        batch = llama_batch_get_one(&token_id, 1, /*pos0=*/n_prompt_tokens + i,
+                                    /*seq_id=*/0);
+        if (llama_decode(ctx, batch) != 0) {
             set_error("llama_decode failed during generation");
             return -1;
         }
     }
 
-    llama_kv_cache_clear(handle->ctx);
+    llama_kv_cache_clear(ctx);
     g_last_error.clear();
     return 0;
 }
 
 void llama_dart_free(LlamaHandle* handle) {
     if (!handle) return;
-    if (handle->sampler) llama_sampler_free(handle->sampler);
-    if (handle->ctx)     llama_free(handle->ctx);
-    if (handle->model)   llama_model_free(handle->model);
+    if (handle->ctx)   llama_free(handle->ctx);
+    if (handle->model) llama_free_model(handle->model);
     delete handle;
     llama_backend_free();
 }

@@ -33,8 +33,8 @@ class PronunciationAnalyzer {
       final targetWord = targetWords[i];
       final transcribedWord = i < transcribedWords.length ? transcribedWords[i] : null;
 
-      final expectedPhonemes = _dict[targetWord] ?? [];
-      final actualPhonemes = transcribedWord != null ? (_dict[transcribedWord] ?? []) : [];
+      final expectedPhonemes = _dict[targetWord] ?? <String>[];
+      final actualPhonemes = transcribedWord != null ? (_dict[transcribedWord] ?? <String>[]) : <String>[];
 
       // Levenshtein alignment on phoneme sequences.
       final wordAnnotations = _alignPhonemes(

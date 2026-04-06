@@ -18,7 +18,7 @@ class UserDao extends DatabaseAccessor<AppDatabase> with _$UserDaoMixin {
   Future<void> addXp(int amount) =>
       (update(userProfileTable)..where((t) => t.id.equals(1))).write(
         UserProfileTableCompanion(
-          totalXp: Value(CustomExpression('total_xp + $amount')),
+          totalXp: Value(CustomExpression<int>('total_xp + $amount')),
         ),
       );
 

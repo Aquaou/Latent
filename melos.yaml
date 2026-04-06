@@ -1,13 +1,15 @@
 name: lang_workspace
-repository: https://github.com/your-org/lang_app
 
+# Hardcoding the paths to bypass Windows globbing issues
 packages:
-  - "apps/**"
-  - "packages/**"
+  - apps/lang_app
+  - packages/data
+  - packages/domain
+  - packages/llama_flutter
+  - packages/whisper_flutter
 
 command:
   bootstrap:
-    runPubGetInParallel: true
     usePubspecOverrides: true
 
 scripts:
@@ -18,18 +20,6 @@ scripts:
   test:
     run: melos exec -- flutter test
     description: Run tests in all packages.
-
-  test:domain:
-    run: melos exec --scope=domain -- dart test
-    description: Run domain package tests only (fast, no Flutter).
-
-  format:
-    run: melos exec -- dart format --set-exit-if-changed .
-    description: Check formatting in all packages.
-
-  format:fix:
-    run: melos exec -- dart format .
-    description: Auto-fix formatting in all packages.
 
   gen:
     run: melos exec -- dart run build_runner build --delete-conflicting-outputs
