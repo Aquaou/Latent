@@ -15,11 +15,9 @@ class UserDao extends DatabaseAccessor<AppDatabase> with _$UserDaoMixin {
   Future<void> upsertUserProfile(UserProfileTableCompanion profile) =>
       into(userProfileTable).insertOnConflictUpdate(profile);
 
-  Future<void> addXp(int amount) =>
-      (update(userProfileTable)..where((t) => t.id.equals(1))).write(
-        UserProfileTableCompanion(
-          totalXp: Value(CustomExpression<int>('total_xp + $amount')),
-        ),
+  Future<void> addXp(int amount) => customStatement(
+        'UPDATE user_profile_table SET total_xp = total_xp + ?1 WHERE id = 1',
+        [amount],
       );
 
   Future<StreakStateTableData?> getStreakState() =>

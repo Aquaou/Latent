@@ -34,7 +34,12 @@ dependencies:
   dio: ^5.4.3
 
   # Audio
-  record: ^5.1.2
+  # record 4.x uses record_platform_interface 3.x, which is compatible with
+  # record_linux 0.7.2 (the latest version on pub.dev).  record 5.x bumped to
+  # record_platform_interface 4.x and changed hasPermission() signature, making
+  # Dart analysis fail even on non-Linux platforms because pub resolves all
+  # platform-plugin packages globally.
+  record: ^4.4.0
   just_audio: ^0.9.37
 
   # File system
@@ -54,11 +59,6 @@ dependencies:
   freezed_annotation: ^2.4.2
   json_annotation: ^4.9.0
   collection: ^1.18.0
-
-dependency_overrides:
-  # record_linux 0.7.x is incompatible with the record_platform_interface API
-  # used by record >=5.1. Force the resolved version up to >=0.8.0.
-  record_linux: ^0.8.0
 
 dev_dependencies:
   flutter_test:
