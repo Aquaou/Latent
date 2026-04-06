@@ -1,0 +1,22 @@
+{
+  "id": 1,
+  "chapter": 1,
+  "scene": 1,
+  "title": "First Day",
+  "background_asset": "assets/scenes/bg_street.png",
+  "required_cards": [],
+  "required_kg_skills": [],
+  "dialogue_steps": [
+    {
+      "speaker": "npc_stranger",
+      "text_key": "scene.1.1.line1",
+      "text_fallback": "¡Hola! ¿Cómo te llamas?",
+      "audio_asset": null,
+      "learner_response_type": "free_conversation",
+      "llm_persona_override": "You are a friendly stranger meeting the learner for the first time. Keep it simple.",
+      "exit_condition": "2_successful_exchanges"
+    }
+  ],
+  "completion_rewards": { "xp": 25 },
+  "flag_changes": { "met_stranger": true }
+}

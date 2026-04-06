@@ -1,0 +1,6 @@
+[submodule "packages/llama_flutter/src/llama.cpp"]
+	path = packages/llama_flutter/src/llama.cpp
+	url = https://github.com/ggerganov/llama.cpp
+[submodule "packages/whisper_flutter/src/whisper.cpp"]
+	path = packages/whisper_flutter/src/whisper.cpp
+	url = https://github.com/ggerganov/whisper.cpp

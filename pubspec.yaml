@@ -1,0 +1,9 @@
+name: lang_workspace
+description: Root workspace for the LangApp monorepo.
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dev_dependencies:
+  melos: any

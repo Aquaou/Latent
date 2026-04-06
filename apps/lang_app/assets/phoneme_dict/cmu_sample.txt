@@ -1,0 +1,10 @@
+# CMU Pronouncing Dictionary sample
+# Format: WORD  P1 P2 P3 ...
+# Full dictionary: https://github.com/cmusphinx/cmudict
+# Replace this file with the complete CMU dict for production.
+HELLO  HH AH L OW
+WORLD  W ER L D
+BUENOS  B W EY N OW S
+DIAS  D IY AH S
+COMO  K OW M OW
+ESTAS  EH S T AH S

@@ -1,0 +1,16 @@
+name: domain
+description: Pure Dart domain layer — entities, interfaces, use cases, and services.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  # No flutter dependency — this package must stay pure Dart.
+
+dependencies:
+  equatable: ^2.0.5
+  collection: ^1.18.0
+
+dev_dependencies:
+  test: ^1.25.2
+  lints: ^3.0.0

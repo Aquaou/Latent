@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter --version)",
+      "Bash(dart --version)",
+      "Bash(dart pub:*)",
+      "Read(//c/Users/tgwar/**)",
+      "Bash(ls /opt/)"
+    ]
+  }
+}

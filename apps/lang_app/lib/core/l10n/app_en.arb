@@ -1,0 +1,134 @@
+{
+  "@@locale": "en",
+  "appTitle": "LangApp",
+  "@appTitle": { "description": "The application title" },
+
+  "onboardingTitle": "Welcome to LangApp",
+  "@onboardingTitle": {},
+
+  "onboardingSelectNativeLanguage": "What is your native language?",
+  "@onboardingSelectNativeLanguage": {},
+
+  "onboardingSelectTargetLanguage": "What language do you want to learn?",
+  "@onboardingSelectTargetLanguage": {},
+
+  "onboardingContinue": "Continue",
+  "@onboardingContinue": {},
+
+  "modelDownloadTitle": "Download Language Models",
+  "@modelDownloadTitle": {},
+
+  "modelDownloadSubtitle": "These models power offline conversation and pronunciation. Download requires internet once.",
+  "@modelDownloadSubtitle": {},
+
+  "modelDownloadLlm": "Conversation model (LLM)",
+  "@modelDownloadLlm": {},
+
+  "modelDownloadAsr": "Speech recognition (Whisper)",
+  "@modelDownloadAsr": {},
+
+  "modelDownloadStart": "Download",
+  "@modelDownloadStart": {},
+
+  "modelDownloadSkip": "Skip for now",
+  "@modelDownloadSkip": {},
+
+  "modelDownloadVerifying": "Verifying…",
+  "@modelDownloadVerifying": {},
+
+  "modelDownloadComplete": "Model ready",
+  "@modelDownloadComplete": {},
+
+  "modelDownloadError": "Download failed. Check your connection and try again.",
+  "@modelDownloadError": {},
+
+  "modelDownloadInsufficientStorage": "Not enough storage. {required} required, {available} available.",
+  "@modelDownloadInsufficientStorage": {
+    "placeholders": {
+      "required": { "type": "String" },
+      "available": { "type": "String" }
+    }
+  },
+
+  "dashboardTitle": "Today",
+  "@dashboardTitle": {},
+
+  "dashboardDueCards": "{count} cards due",
+  "@dashboardDueCards": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+
+  "dashboardStreak": "{days} day streak",
+  "@dashboardStreak": {
+    "placeholders": { "days": { "type": "int" } }
+  },
+
+  "dashboardStartReview": "Start Review",
+  "@dashboardStartReview": {},
+
+  "dashboardPracticeConversation": "Practice Conversation",
+  "@dashboardPracticeConversation": {},
+
+  "reviewRatingAgain": "Again",
+  "@reviewRatingAgain": {},
+
+  "reviewRatingHard": "Hard",
+  "@reviewRatingHard": {},
+
+  "reviewRatingGood": "Good",
+  "@reviewRatingGood": {},
+
+  "reviewRatingEasy": "Easy",
+  "@reviewRatingEasy": {},
+
+  "reviewShowAnswer": "Show Answer",
+  "@reviewShowAnswer": {},
+
+  "conversationTitle": "Conversation Practice",
+  "@conversationTitle": {},
+
+  "conversationPlaceholder": "Speak or type…",
+  "@conversationPlaceholder": {},
+
+  "pronunciationTitle": "Pronunciation",
+  "@pronunciationTitle": {},
+
+  "pronunciationRecord": "Hold to speak",
+  "@pronunciationRecord": {},
+
+  "pronunciationFeedbackCorrect": "Correct",
+  "@pronunciationFeedbackCorrect": {},
+
+  "pronunciationFeedbackSubstituted": "Close — try again",
+  "@pronunciationFeedbackSubstituted": {},
+
+  "pronunciationFeedbackMissing": "Sound missing",
+  "@pronunciationFeedbackMissing": {},
+
+  "narrativeTitle": "Story",
+  "@narrativeTitle": {},
+
+  "narrativeLockedScene": "Complete more reviews to unlock this scene.",
+  "@narrativeLockedScene": {},
+
+  "vocabularyTitle": "Vocabulary",
+  "@vocabularyTitle": {},
+
+  "listeningTitle": "Listening Practice",
+  "@listeningTitle": {},
+
+  "settingsTitle": "Settings",
+  "@settingsTitle": {},
+
+  "settingsManageModels": "Manage Models",
+  "@settingsManageModels": {},
+
+  "settingsDeleteModel": "Delete model",
+  "@settingsDeleteModel": {},
+
+  "settingsDailyGoal": "Daily new cards",
+  "@settingsDailyGoal": {},
+
+  "featureRequiresModel": "This feature requires the offline model. Go to Settings to download it.",
+  "@featureRequiresModel": {}
+}
